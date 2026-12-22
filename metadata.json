@@ -1,0 +1,6 @@
+{
+  "name": "The Silencer — Guitar Signal Pipeline & Noise Gate",
+  "description": "Low-latency guitar amplifier signal processing pipeline featuring an authentic Electro-Harmonix Silencer noise gate and effects loop DSP simulation.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

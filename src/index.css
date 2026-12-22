@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  :root {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    color-scheme: dark;
+  }
+
+  .font-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-pedal-display {
+    font-family: "Antonio", sans-serif;
+  }
+
+  .font-ehx-serif {
+    font-family: "Cormorant Garamond", Georgia, serif;
+  }
+}
+
+/* Crinkle powder-coat pedal finish */
+.ehx-crinkle-surface {
+  background-color: #141417;
+  background-image:
+    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.06) 0%, transparent 55%),
+    radial-gradient(circle at 80% 85%, rgba(0, 0, 0, 0.55) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
+}
+
+/* Subtle metallic sheen for the EHX radiating horizontal bands */
+.ehx-silver-stripe {
+  background: linear-gradient(
+    90deg,
+    rgba(165, 168, 174, 0.52) 0%,
+    rgba(218, 222, 228, 0.72) 48%,
+    rgba(155, 158, 165, 0.48) 100%
+  );
+}
+
+/* Top-down matte black Velcro hook-and-loop pedalboard rail */
+.pedalboard-velcro-rail {
+  background-color: #111215;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, transparent 12%, transparent 88%, rgba(0, 0, 0, 0.55) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)' opacity='0.24'/%3E%3C/svg%3E");
+}
+
+/* Brushed anodized aluminum pedalboard side end-rails */
+.pedalboard-aluminum-rail {
+  background: linear-gradient(
+    90deg,
+    #8b8e96 0%,
+    #d4d6dc 18%,
+    #b6b9c2 45%,
+    #e2e4e9 72%,
+    #7f838c 100%
+  );
+}
+
+/* Amp head black pebble Tolex wrap with 3D embossed leather grain */
+.amp-tolex {
+  background-color: #131519;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.015) 14%, transparent 45%, rgba(0, 0, 0, 0.42) 100%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.36) 0%, transparent 6%, transparent 94%, rgba(0, 0, 0, 0.36) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='tlx'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.42' numOctaves='3' seed='7' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23525661' surfaceScale='3.4' result='diff'%3E%3CfeDistantLight azimuth='245' elevation='52'/%3E%3C/feDiffuseLighting%3E%3CfeSpecularLighting in='n' surfaceScale='2.2' specularConstant='0.45' specularExponent='14' lighting-color='%239ca3af' result='spec'%3E%3CfeDistantLight azimuth='245' elevation='58'/%3E%3C/feSpecularLighting%3E%3CfeComposite in='diff' in2='spec' operator='arithmetic' k1='0' k2='1' k3='0.55' k4='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23tlx)' opacity='0.34'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 140px 140px;
+}
+
+/* Amp head perforated steel grille mesh */
+.amp-grille-mesh {
+  background-color: #0b0c0e;
+  background-image:
+    radial-gradient(#242730 1.35px, transparent 1.35px),
+    radial-gradient(#1a1c22 1.35px, #0b0c0e 1.35px);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+
+/* Deep Black Taurus embossed leatherette Tolex cabinet wrap */
+.mesa-taurus-tolex {
+  background-color: #07080a;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 8%, transparent 25%, transparent 80%, rgba(0, 0, 0, 0.65) 100%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0%, transparent 5%, transparent 95%, rgba(0, 0, 0, 0.6) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cabtlx'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.46' numOctaves='3' seed='11' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%2323262e' surfaceScale='3.6' result='diff'%3E%3CfeDistantLight azimuth='240' elevation='54'/%3E%3C/feDiffuseLighting%3E%3CfeSpecularLighting in='n' surfaceScale='2.2' specularConstant='0.42' specularExponent='18' lighting-color='%23525662' result='spec'%3E%3CfeDistantLight azimuth='240' elevation='60'/%3E%3C/feSpecularLighting%3E%3CfeComposite in='diff' in2='spec' operator='arithmetic' k1='0' k2='1' k3='0.5' k4='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cabtlx)' opacity='0.28'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 130px 130px;
+}
+
+/* Coated black tight-woven twisted jute grille cloth */
+.mesa-jute-grille {
+  background-color: #090a0c;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.35) 75%, rgba(0, 0, 0, 0.72) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 1px,
+      rgba(0, 0, 0, 0.5) 1px,
+      rgba(0, 0, 0, 0.5) 3px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.045) 0px,
+      rgba(255, 255, 255, 0.045) 1px,
+      rgba(0, 0, 0, 0.55) 2px,
+      rgba(0, 0, 0, 0.55) 3px
+    );
+}
+
+/* Custom studio range sliders */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].studio-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: #242730;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 9999px;
+  background: #e4e4e7;
+  border: 2px solid #0b0c0f;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+input[type="range"].studio-slider:focus-visible {
+  outline: none;
+}
+
+input[type="range"].studio-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px #10b981;
+}
