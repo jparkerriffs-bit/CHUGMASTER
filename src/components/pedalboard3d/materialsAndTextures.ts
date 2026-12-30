@@ -22,24 +22,25 @@ export interface SharedPbrResources {
 }
 
 /** Generate a subtle horizontal brushed-metal grayscale bump/roughness texture */
-function createBrushedMetalTexture(): THREE.CanvasTexture {
+function createBrushedMetalTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const size = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, size, size);
 
   // Fine brushed streaks
-  for (let y = 0; y < 256; y++) {
+  for (let y = 0; y < size; y++) {
     const base = 115 + Math.floor(Math.sin(y * 1.7) * 8 + (Math.random() - 0.5) * 26);
     ctx.fillStyle = `rgb(${base},${base},${base})`;
-    ctx.fillRect(0, y, 256, 1);
+    ctx.fillRect(0, y, size, 1);
   }
-  for (let i = 0; i < 420; i++) {
-    const y = Math.random() * 256;
-    const x = Math.random() * 256;
-    const w = 24 + Math.random() * 90;
+  for (let i = 0; i < 840; i++) {
+    const y = Math.random() * size;
+    const x = Math.random() * size;
+    const w = 36 + Math.random() * 140;
     const v = 90 + Math.floor(Math.random() * 75);
     ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
     ctx.fillRect(x, y, w, 1);
@@ -49,6 +50,7 @@ function createBrushedMetalTexture(): THREE.CanvasTexture {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(2, 2);
+  tex.anisotropy = maxAnisotropy;
   return tex;
 }
 
@@ -72,8 +74,8 @@ function createGlowSpriteTexture(): THREE.CanvasTexture {
 }
 
 export function createSharedPbrResources(renderer: THREE.WebGLRenderer): SharedPbrResources {
-  const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
-  const brushedBump = createBrushedMetalTexture();
+  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+  const brushedBump = createBrushedMetalTexture(maxAnisotropy);
   const glowSpriteTex = createGlowSpriteTexture();
 
   const chromeMat = new THREE.MeshStandardMaterial({
@@ -1277,36 +1279,42 @@ export function createReverbFaceplateTexture(maxAnisotropy: number): THREE.Canva
   return finalizeColorTexture(canvas, maxAnisotropy);
 }
 
-/** Studio floor rug texture (loads user's Chuggo woven rug) */
+/** Studio floor rug texture (loads user's Chuggo woven rug at ultra 2K resolution) */
 export function createStudioRugTexture(
   maxAnisotropy: number,
   onAsyncUpdate: () => void
 ): THREE.CanvasTexture {
+  const size = 2048;
+  const half = size / 2;
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
   const drawFallback = () => {
-    const g = ctx.createRadialGradient(512, 512, 80, 512, 512, 700);
+    const g = ctx.createRadialGradient(half, half, 160, half, half, 1400);
     g.addColorStop(0, '#2a221d');
     g.addColorStop(0.6, '#1a1512');
     g.addColorStop(1, '#0c0a09');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 1024, 1024);
+    ctx.fillRect(0, 0, size, size);
   };
   drawFallback();
 
   const tex = finalizeColorTexture(canvas, maxAnisotropy);
   loadImageSafe('/assets/aistudio/image_8511fde2_08c360b1.jpg', (img) => {
-    ctx.drawImage(img, 0, 0, 1024, 1024);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, size, size);
+    ctx.restore();
     // Subtle dark edge vignette so floor seamlessly blends into dark studio backdrop
-    const vig = ctx.createRadialGradient(512, 512, 260, 512, 512, 580);
+    const vig = ctx.createRadialGradient(half, half, 520, half, half, 1160);
     vig.addColorStop(0, 'rgba(0,0,0,0.0)');
     vig.addColorStop(0.72, 'rgba(5,7,11,0.38)');
     vig.addColorStop(1, 'rgba(5,7,11,0.92)');
     ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, 1024, 1024);
+    ctx.fillRect(0, 0, size, size);
     tex.needsUpdate = true;
     onAsyncUpdate();
   });

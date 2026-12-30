@@ -390,18 +390,25 @@ export const Pedalboard3D: React.FC<Pedalboard3DProps> = (props) => {
       powerPreference: 'high-performance',
     });
 
-    // Software WebGL guard (SwiftShader / llvmpipe / headless fallback)
+    // Software WebGL guard (SwiftShader / llvmpipe / headless fallback) + Ultra-GPU / Desktop .exe detection
     const gl = renderer.getContext();
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     const rendererStr = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
     const isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(rendererStr);
+    const maxTexSize = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048);
+    const isDesktopExe = Boolean(
+      (window as unknown as { __SILENCER_DESKTOP__?: { isDesktopExe?: boolean } }).__SILENCER_DESKTOP__
+        ?.isDesktopExe
+    );
+    const isUltraGpu = !isSoftwareGl && (isDesktopExe || maxTexSize >= 8192);
+    const maxPixelRatio = isSoftwareGl ? 1 : isUltraGpu ? 3 : 2;
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.92;
+    renderer.toneMappingExposure = 0.96;
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const initW = Math.max(container.clientWidth, 320);
     const initH = Math.max(container.clientHeight, 240);
@@ -420,7 +427,7 @@ export const Pedalboard3D: React.FC<Pedalboard3DProps> = (props) => {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.36;
+    scene.environmentIntensity = isUltraGpu ? 0.42 : 0.36;
     pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.15, 140);
@@ -441,22 +448,23 @@ export const Pedalboard3D: React.FC<Pedalboard3DProps> = (props) => {
     const hemi = new THREE.HemisphereLight(0xaec6e8, 0x0b0a09, 0.28);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff0d8, 1.7);
+    const keyLight = new THREE.DirectionalLight(0xfff0d8, 1.72);
     keyLight.position.set(9.5, 15.5, 10.0);
     keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.mapSize.width = isUltraGpu ? 4096 : 2048;
+    keyLight.shadow.mapSize.height = isUltraGpu ? 4096 : 2048;
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 58;
     keyLight.shadow.camera.left = -25;
     keyLight.shadow.camera.right = 25;
     keyLight.shadow.camera.top = 16;
     keyLight.shadow.camera.bottom = -12;
-    keyLight.shadow.bias = -0.0004;
-    keyLight.shadow.normalBias = 0.025;
+    keyLight.shadow.bias = -0.00035;
+    keyLight.shadow.normalBias = 0.022;
+    keyLight.shadow.radius = isUltraGpu ? 2.5 : 1.5;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x7cc4fa, 0.65);
+    const rimLight = new THREE.DirectionalLight(0x7cc4fa, 0.68);
     rimLight.position.set(-11.0, 9.5, -4.0);
     scene.add(rimLight);
 
@@ -464,21 +472,54 @@ export const Pedalboard3D: React.FC<Pedalboard3DProps> = (props) => {
     const stack1Spot = new THREE.SpotLight(0xfff4e0, 24, 28, Math.PI * 0.36, 0.65, 1.4);
     stack1Spot.position.set(CAB1_X, 13.8, 2.4);
     stack1Spot.target.position.set(CAB1_X, 5.8, CAB_FRONT_Z);
+    if (isUltraGpu) {
+      stack1Spot.castShadow = true;
+      stack1Spot.shadow.mapSize.width = 1024;
+      stack1Spot.shadow.mapSize.height = 1024;
+      stack1Spot.shadow.camera.near = 2;
+      stack1Spot.shadow.camera.far = 30;
+      stack1Spot.shadow.bias = -0.0005;
+      stack1Spot.shadow.normalBias = 0.024;
+      stack1Spot.shadow.radius = 2.4;
+    }
     scene.add(stack1Spot);
     scene.add(stack1Spot.target);
 
     const stack2Spot = new THREE.SpotLight(0xeaffea, 24, 28, Math.PI * 0.36, 0.65, 1.4);
     stack2Spot.position.set(CAB2_X, 13.8, 2.4);
     stack2Spot.target.position.set(CAB2_X, 5.8, CAB_FRONT_Z);
+    if (isUltraGpu) {
+      stack2Spot.castShadow = true;
+      stack2Spot.shadow.mapSize.width = 1024;
+      stack2Spot.shadow.mapSize.height = 1024;
+      stack2Spot.shadow.camera.near = 2;
+      stack2Spot.shadow.camera.far = 30;
+      stack2Spot.shadow.bias = -0.0005;
+      stack2Spot.shadow.normalBias = 0.024;
+      stack2Spot.shadow.radius = 2.4;
+    }
     scene.add(stack2Spot);
     scene.add(stack2Spot.target);
 
     if (!isSoftwareGl) {
       RectAreaLightUniformsLib.init();
-      const overheadSoftbox = new THREE.RectAreaLight(0xfffaf0, 0.36, 13, 5);
+      const overheadSoftbox = new THREE.RectAreaLight(0xfffaf0, 0.38, 13, 5);
       overheadSoftbox.position.set(0, 8.4, 2.4);
       overheadSoftbox.lookAt(0, 0.4, BOARD_WORLD_Z);
       scene.add(overheadSoftbox);
+
+      if (isUltraGpu) {
+        // Dedicated studio softboxes for crisp brushed-chrome specular highlights across both amp stacks
+        const stack1Softbox = new THREE.RectAreaLight(0xfff5e4, 0.55, 7.5, 2.6);
+        stack1Softbox.position.set(CAB1_X, 9.6, CAB_FRONT_Z + 5.2);
+        stack1Softbox.lookAt(CAB1_X, 6.4, CAB_FRONT_Z);
+        scene.add(stack1Softbox);
+
+        const stack2Softbox = new THREE.RectAreaLight(0xecffef, 0.55, 7.5, 2.6);
+        stack2Softbox.position.set(CAB2_X, 9.6, CAB_FRONT_Z + 5.2);
+        stack2Softbox.lookAt(CAB2_X, 6.4, CAB_FRONT_Z);
+        scene.add(stack2Softbox);
+      }
     }
 
     const shared = createSharedPbrResources(renderer);
@@ -1435,13 +1476,14 @@ export const Pedalboard3D: React.FC<Pedalboard3DProps> = (props) => {
     renderer.domElement.addEventListener('dblclick', onDoubleClick);
     renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
 
-    // Responsive ResizeObserver
+    // Responsive ResizeObserver (keeps native HiDPI pixel ratio crisp if moved across displays)
     const ro = new ResizeObserver(() => {
       if (disposed) return;
       const w = Math.max(container.clientWidth, 240);
       const h = Math.max(container.clientHeight, 200);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
       renderer.setSize(w, h);
       requestRender();
     });
@@ -1628,7 +1670,10 @@ export const Pedalboard3D: React.FC<Pedalboard3DProps> = (props) => {
       requestRender,
     };
 
-    // Initial state sync + first frame render
+    // Pre-warm WebGL shaders on dedicated GPUs for stutter-free interaction in .exe, then sync & render
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
     syncFromProps(propsRef.current);
 
     return () => {

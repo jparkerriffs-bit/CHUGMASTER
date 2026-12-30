@@ -1432,8 +1432,8 @@ export function createStudioRig(
   const cabFrontTex = bag.tex(
     loadImageTexture(
       cabinetOnlyFront,
-      1024,
-      1024,
+      2048,
+      2048,
       shared.maxAnisotropy,
       onAsyncUpdate,
       'contrast(1.12) saturate(1.16) brightness(1.02)'

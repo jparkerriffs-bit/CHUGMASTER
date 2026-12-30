@@ -1,0 +1,53 @@
+appId: com.thesilencer.studio3d
+productName: The Silencer Studio
+copyright: Copyright © 2026 The Silencer Studio
+asar: true
+compression: maximum
+npmRebuild: false
+directories:
+  output: release
+files:
+  - dist/**/*
+  - build-electron/**/*
+  - package.json
+  - "!dist/**/*.map"
+  - "!src/**"
+  - "!electron/**"
+  - "!scripts/**"
+  - "!public/**"
+  - "!**/*.ts"
+  - "!**/*.tsx"
+  - "!**/*.map"
+  - "!README*"
+  - "!BUILD_EXE_README.md"
+win:
+  target:
+    - target: portable
+      arch:
+        - x64
+  artifactName: The-Silencer-Studio-Portable.exe
+portable:
+  requestExecutionLevel: user
+  splashImage: null
+mac:
+  category: public.app-category.music
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: electron/entitlements.mac.plist
+  entitlementsInherit: electron/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: The Silencer Studio requires audio input access to process live guitar signals from your audio interface.
+  target:
+    - target: dmg
+      arch:
+        - universal
+  artifactName: The-Silencer-Studio-Mac.dmg
+dmg:
+  title: The Silencer Studio
+  contents:
+    - x: 140
+      y: 180
+    - x: 400
+      y: 180
+      type: link
+      path: /Applications
