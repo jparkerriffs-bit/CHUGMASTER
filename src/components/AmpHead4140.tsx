@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Amp4140Params, AmpChannel, AmpChannelSettings } from '../audio/types';
-import ampHeadCleanCh1Bg from '../assets/images/amp_head_clean_ch1_1797682365773.jpg';
+import ampHeadCleanCh1Bg from '../assets/images/amp_head_clean_ch1_cutout.png';
+import paddedIsoStudioRoom from '../assets/images/padded_iso_studio_room_1798403248726.jpg';
 
 interface AmpHead4140Props {
   params: Amp4140Params;
   onChange: (next: Amp4140Params) => void;
+  integratedGpuMode?: boolean;
+  hdSharpness?: 'native' | 'crisp';
+  fluidMode?: boolean;
 }
 
 const SCENE_WIDTH = 2752;
@@ -239,7 +243,13 @@ const SceneKnob: React.FC<SceneKnobProps> = ({
   );
 };
 
-export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) => {
+export const AmpHead4140: React.FC<AmpHead4140Props> = ({
+  params,
+  onChange,
+  integratedGpuMode = false,
+  hdSharpness = 'crisp',
+  fluidMode = true,
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [sceneBox, setSceneBox] = useState<SceneBox | null>(null);
 
@@ -251,6 +261,43 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
       const cw = el.clientWidth;
       const ch = el.clientHeight;
       if (!cw || !ch) return;
+
+      if (fluidMode) {
+        // Leave a sleek, breathing studio margin above the amp head (matching the pedalboard stage)
+        // while keeping both the full amp head AND the Grim Reaper cabinet large and clearly visible.
+        const topCropFrac = 0.032;
+        const visibleHeightFrac = 0.962; // Shows y = 3.2%..99.4% (clean top margin + full head + cabinet)
+        const visibleWidthFrac = 0.955;  // Keeps outer amp corners, POWER, and MASTER safely inside frame
+
+        const baseH = ch / visibleHeightFrac;
+        const baseW = baseH * SCENE_RATIO;
+        const maxW = cw / visibleWidthFrac;
+
+        if (baseW <= maxW) {
+          // Wide Fluid viewport: allow a gentle boost (up to 1.08x) so the stack feels monumental
+          // while still keeping y = 5%..92.5% visible (entire head + full upper cabinet & reaper face).
+          const wideBoost = Math.min(1.08, maxW / baseW);
+          const height = baseH * wideBoost;
+          const width = height * SCENE_RATIO;
+          setSceneBox({
+            left: (cw - width) * 0.5,
+            top: -height * topCropFrac,
+            width,
+            height,
+          });
+        } else {
+          // Taller/narrower Fluid viewport: fit width cleanly so POWER and MASTER never clip
+          const width = maxW;
+          const height = width / SCENE_RATIO;
+          setSceneBox({
+            left: (cw - width) * 0.5,
+            top: Math.max(-height * topCropFrac, (ch - height) * 0.35),
+            width,
+            height,
+          });
+        }
+        return;
+      }
 
       if (cw / ch > SCENE_RATIO) {
         const width = cw;
@@ -282,7 +329,7 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
     const observer = new ResizeObserver(updateBox);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [fluidMode]);
 
   const toggleChannel = () => {
     const nextCh: AmpChannel = params.activeChannel === 1 ? 2 : 1;
@@ -311,11 +358,36 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
   return (
     <div
       ref={containerRef}
-      className="relative w-full flex-1 min-h-[560px] overflow-hidden bg-[#04070b]"
+      className="relative h-full min-h-0 w-full flex-1 overflow-hidden bg-[#050608]"
     >
-      {/* FULL-BLEED STUDIO AMPLIFIER SCENE + PIXEL-ALIGNED CONTROLS */}
+      {/* Darker Matching Matte-Black Padded Acoustic Studio Room Backdrop */}
+      <img
+        src={paddedIsoStudioRoom}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        referrerPolicy="no-referrer"
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
+        style={{
+          transform: 'scale(2.85)',
+          transformOrigin: '49.45% 44.0%',
+          filter: 'brightness(0.42) contrast(1.12) blur(1.2px)',
+        }}
+      />
+
+      {/* Deep Studio Track Vignette & Subtle Overhead Falloff */}
       <div
-        className="absolute [container-type:inline-size]"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 46% 58% at 50% 24%, rgba(255,248,236,0.035) 0%, transparent 58%), radial-gradient(ellipse 80% 80% at 50% 50%, rgba(2, 3, 6, 0.28) 38%, rgba(2, 3, 5, 0.9) 100%)',
+        }}
+      />
+
+      {/* SEAMLESS STUDIO AMPLIFIER STACK CUTOUT + PIXEL-ALIGNED CONTROLS */}
+      <div
+        className="absolute z-10 [container-type:inline-size]"
         style={
           sceneBox
             ? {
@@ -331,10 +403,15 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
           src={ampHeadCleanCh1Bg}
           alt="Studio amplifier stack with expanded-mesh tube head, SHEEN clean and FIRE rhythm dual channels, and master volume"
           referrerPolicy="no-referrer"
+          decoding="sync"
           draggable={false}
-          className="h-full w-full object-fill select-none transition-all duration-300"
+          className="hd-stage-image h-full w-full object-fill select-none transition-all duration-300"
           style={{
-            filter: params.powerOn ? 'brightness(1)' : 'brightness(0.72) saturate(0.85)',
+            filter: params.powerOn
+              ? hdSharpness === 'crisp'
+                ? 'brightness(1) contrast(1.035) saturate(1.03) drop-shadow(0 24px 28px rgba(0, 0, 0, 0.84)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.72))'
+                : 'brightness(1) drop-shadow(0 24px 28px rgba(0, 0, 0, 0.84)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.72))'
+              : 'brightness(0.72) saturate(0.85) drop-shadow(0 24px 28px rgba(0, 0, 0, 0.84)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.72))',
           }}
         />
 
@@ -343,8 +420,8 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-[7.5%] top-[13.5%] h-[19%] overflow-hidden transition-opacity duration-500"
           style={{
-            opacity: params.powerOn ? 1 : 0,
-            mixBlendMode: 'screen',
+            opacity: params.powerOn ? (integratedGpuMode ? 0.78 : 1) : 0,
+            mixBlendMode: integratedGpuMode ? 'normal' : 'screen',
           }}
         >
           {TUBE_GLOW_XS.map((xPct) => (
@@ -364,30 +441,20 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
           ))}
         </div>
 
-        {/* Subtle dark vignette at outer viewport edges */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(4,7,11,0.18) 0%, transparent 14%, transparent 86%, rgba(4,7,11,0.5) 100%)',
-          }}
-        />
-
-        {/* Interactive Green POWER Rocker Switch fitted into left chassis cutout */}
+        {/* Interactive Green POWER Rocker Switch precision-aligned onto left chassis bezel cutout */}
         <button
           type="button"
           onClick={() => onChange({ ...params, powerOn: !params.powerOn })}
           aria-pressed={params.powerOn}
           aria-label={params.powerOn ? 'Turn amplifier power off' : 'Turn amplifier power on'}
           title={params.powerOn ? 'Power ON (click to turn off)' : 'Power OFF (click to turn on)'}
-          style={{ left: '9.47%', top: '44.95%', width: '4.15%', height: '9.35%' }}
-          className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[3px] border border-[#141519] bg-[#24252b] p-[0.28%] shadow-[0_4px_10px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          style={{ left: '9.45%', top: '44.14%', width: '4.46%', height: '11.10%' }}
+          className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[3px] border border-[#121317] bg-[#1e2026] p-[0.26%] shadow-[0_4px_10px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(0,0,0,0.7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         >
           {/* Inner dark bezel recess */}
           <span
             aria-hidden="true"
-            className="flex h-full w-full items-center justify-center rounded-[2px] bg-[#101115] p-[7%]"
+            className="flex h-full w-full items-center justify-center rounded-[2px] bg-[#0b0c10] p-[8%]"
           >
             {/* Outer green rocker shoulder */}
             <span
@@ -403,17 +470,17 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
             >
               {/* Raised inner green rocker paddle with single crisp white 'I' */}
               <span
-                className="relative flex h-[78%] w-[92%] flex-col items-center rounded-[2px] transition-transform duration-150"
+                className="relative flex h-[80%] w-[90%] flex-col items-center rounded-[2px] transition-transform duration-150"
                 style={{
                   background: params.powerOn
                     ? 'linear-gradient(180deg, #39995c 0%, #2f854e 68%, #297644 100%)'
                     : 'linear-gradient(180deg, #1a472c 0%, #12331f 100%)',
                   boxShadow: params.powerOn
-                    ? 'inset 0 1px 1px rgba(255, 255, 255, 0.22), 0 2px 4px rgba(0, 0, 0, 0.45)'
+                    ? 'inset 0 1px 1px rgba(255, 255, 255, 0.24), 0 2px 4px rgba(0, 0, 0, 0.45)'
                     : 'inset 0 -2px 4px rgba(0, 0, 0, 0.65)',
                   transform: params.powerOn
-                    ? 'translateY(-4%) perspective(100px) rotateX(8deg)'
-                    : 'translateY(6%) perspective(100px) rotateX(-12deg)',
+                    ? 'translateY(-3%) perspective(100px) rotateX(8deg)'
+                    : 'translateY(5%) perspective(100px) rotateX(-12deg)',
                 }}
               >
                 <span
@@ -428,7 +495,7 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
           </span>
         </button>
 
-        {/* Pilot Jewel LED centered on faceplate channel seam */}
+        {/* Pilot Jewel LED mounted cleanly above the CH switch beside POWER */}
         <div
           aria-label={
             !params.powerOn
@@ -437,7 +504,7 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
                 ? 'SHEEN Channel Active'
                 : 'FIRE Channel Active'
           }
-          style={{ left: '50.32%', top: '39.8%', width: '0.95%' }}
+          style={{ left: '16.6%', top: '39.2%', width: '0.95%', forcedColorAdjust: 'none' }}
           className="pointer-events-none absolute z-20 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border border-zinc-800 bg-zinc-950 p-[1px]"
         >
           <div
@@ -457,7 +524,7 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
           />
         </div>
 
-        {/* Compact Chrome Bat-Handle CHANNEL Toggle Switch on center faceplate seam */}
+        {/* Matte-Black Bat-Handle CHANNEL Toggle Switch positioned beside POWER (clear of channel knobs) */}
         <button
           type="button"
           onClick={toggleChannel}
@@ -465,29 +532,66 @@ export const AmpHead4140: React.FC<AmpHead4140Props> = ({ params, onChange }) =>
           aria-checked={params.activeChannel === 2}
           aria-label="Toggle between SHEEN (Channel 1) and FIRE (Channel 2)"
           title={`Toggle Channel — Active: ${params.activeChannel === 1 ? 'SHEEN (Clean)' : 'FIRE (Rhythm)'}`}
-          style={{ left: '50.32%', top: '46.12%', width: '2.15%' }}
+          style={{ left: '16.6%', top: '46.12%', width: '2.45%', forcedColorAdjust: 'none' }}
           className="absolute z-20 flex aspect-square -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         >
-          <span
+          <svg
+            viewBox="0 0 64 64"
             aria-hidden="true"
-            className="relative flex h-[76%] w-[76%] items-center justify-center rounded-full border border-zinc-400/75 bg-gradient-to-b from-zinc-200 via-zinc-400 to-zinc-700 shadow-[0_3px_8px_rgba(0,0,0,0.9)]"
+            className="h-full w-full overflow-visible drop-shadow-[0_3px_6px_rgba(0,0,0,0.92)]"
+            style={{ forcedColorAdjust: 'none' }}
           >
-            <span className="h-[56%] w-[56%] rounded-full bg-zinc-900 shadow-inner" />
-            <span
-              className="absolute w-[34%] rounded-full border border-zinc-400/80 bg-gradient-to-r from-zinc-100 via-zinc-300 to-zinc-500 shadow-[0_2px_6px_rgba(0,0,0,0.9)] transition-all duration-150"
-              style={{
-                height: '132%',
-                transform:
-                  params.activeChannel === 1
-                    ? 'translateY(-44%)'
-                    : 'translateY(44%)',
-              }}
+            <defs>
+              <linearGradient id="amp-ch-black-nut" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#3f434e" />
+                <stop offset="45%" stopColor="#1b1d23" />
+                <stop offset="100%" stopColor="#08090c" />
+              </linearGradient>
+              <linearGradient id="amp-ch-black-bat" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#090a0d" />
+                <stop offset="32%" stopColor="#343844" />
+                <stop offset="68%" stopColor="#14161b" />
+                <stop offset="100%" stopColor="#050608" />
+              </linearGradient>
+            </defs>
+            {/* Dark anodized mounting washer */}
+            <circle cx="32" cy="32" r="24" fill="#0d0e12" stroke="#2c303a" strokeWidth="2.2" />
+            {/* Matte-black hex lock nut */}
+            <polygon
+              points="32,12 49,22 49,42 32,52 15,42 15,22"
+              fill="url(#amp-ch-black-nut)"
+              stroke="#3b404d"
+              strokeWidth="1.5"
             />
-          </span>
+            {/* Recessed bushing collar */}
+            <circle cx="32" cy="32" r="11.5" fill="#07080a" stroke="#272a33" strokeWidth="1.4" />
+            {/* Matte-black toggle bat handle flipping up (SHEEN Ch1) or down (FIRE Ch2) */}
+            {params.activeChannel === 1 ? (
+              <g>
+                <path
+                  d="M 27.5 34 L 24.5 6 C 24.2 1.5 39.8 1.5 39.5 6 L 36.5 34 Z"
+                  fill="url(#amp-ch-black-bat)"
+                  stroke="#464b59"
+                  strokeWidth="1.3"
+                />
+                <ellipse cx="32" cy="6.5" rx="6.2" ry="3.2" fill="#2d313b" stroke="#525868" strokeWidth="0.9" />
+              </g>
+            ) : (
+              <g>
+                <path
+                  d="M 27.5 30 L 24.5 58 C 24.2 62.5 39.8 62.5 39.5 58 L 36.5 30 Z"
+                  fill="url(#amp-ch-black-bat)"
+                  stroke="#464b59"
+                  strokeWidth="1.3"
+                />
+                <ellipse cx="32" cy="57.5" rx="6.2" ry="3.2" fill="#2d313b" stroke="#525868" strokeWidth="0.9" />
+              </g>
+            )}
+          </svg>
         </button>
         <span
           aria-hidden="true"
-          style={{ left: '50.32%', top: '52.0%', transform: 'translate(-50%, -50%) scaleX(0.84)' }}
+          style={{ left: '16.6%', top: '52.0%', transform: 'translate(-50%, -50%) scaleX(0.84)' }}
           className="pointer-events-none absolute z-20 font-sans text-[0.95cqw] font-medium tracking-[0.04em] text-[#b4bac4] uppercase select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
         >
           CH

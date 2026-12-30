@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, Pause, Play, Repeat, RotateCcw, X } from 'lucide-react';
+import { Check, Download, Loader2, Mic, Pause, Play, Repeat, RotateCcw, X } from 'lucide-react';
 import type { LiveInputChannel, UploadedRiffState } from '../audio/types';
 
 interface RiffTesterBarProps {
@@ -8,9 +8,13 @@ interface RiffTesterBarProps {
   liveInputLabel: string | null;
   liveInputChannel: LiveInputChannel;
   tunerMuted: boolean;
+  exportingMp3: boolean;
+  exportStatus: string | null;
+  exportError: string | null;
   onTogglePlayUploaded: () => void;
   onRestartUploaded: () => void;
   onToggleLoopUploaded: () => void;
+  onExportMp3: () => void;
   onChangeLiveChannel: (channel: LiveInputChannel) => void;
   onDisconnectLiveInput: () => void;
 }
@@ -28,15 +32,21 @@ export const RiffTesterBar: React.FC<RiffTesterBarProps> = ({
   liveInputLabel,
   liveInputChannel,
   tunerMuted,
+  exportingMp3,
+  exportStatus,
+  exportError,
   onTogglePlayUploaded,
   onRestartUploaded,
   onToggleLoopUploaded,
+  onExportMp3,
   onChangeLiveChannel,
   onDisconnectLiveInput,
 }) => {
   if (!liveInputActive && !uploadedRiff.fileName && !uploadedRiff.error && !tunerMuted) {
     return null;
   }
+
+  const isSavedFeedback = !exportingMp3 && exportStatus === 'Saved MP3';
 
   return (
     <section
@@ -144,14 +154,41 @@ export const RiffTesterBar: React.FC<RiffTesterBarProps> = ({
                 Loop
               </button>
 
-              <span className="font-mono text-xs text-zinc-400">
+              <span className="font-mono text-xs text-zinc-400 tabular-nums">
                 {formatTime(uploadedRiff.currentTimeSec)} / {formatTime(uploadedRiff.durationSec)}
               </span>
+
+              <button
+                type="button"
+                onClick={onExportMp3}
+                disabled={exportingMp3}
+                title="Reamp this clean riff through the entire pedalboard, amp head, and cabinet room and export as a 320 kbps MP3"
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                  exportingMp3
+                    ? 'cursor-wait border-amber-500/50 bg-amber-500/15 text-amber-200'
+                    : isSavedFeedback
+                      ? 'cursor-pointer border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
+                      : 'cursor-pointer border-emerald-500/55 bg-emerald-500/15 text-emerald-300 hover:border-emerald-400/80 hover:bg-emerald-500/25 hover:text-emerald-100'
+                }`}
+              >
+                {exportingMp3 ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : isSavedFeedback ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                <span>{exportStatus ?? 'Export MP3'}</span>
+              </button>
             </>
           ) : null}
 
           {uploadedRiff.error && (
             <span className="font-mono text-xs text-rose-400">{uploadedRiff.error}</span>
+          )}
+
+          {exportError && (
+            <span className="font-mono text-xs text-rose-400">{exportError}</span>
           )}
         </div>
 

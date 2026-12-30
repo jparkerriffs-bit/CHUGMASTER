@@ -23,6 +23,48 @@
   .font-ehx-serif {
     font-family: "Cormorant Garamond", Georgia, serif;
   }
+
+  .font-snes {
+    font-family: "Silkscreen", "IBM Plex Mono", ui-monospace, monospace;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Authentic 16-bit Nintendo SNES hardware top bar & beveled console styling */
+.snes-topbar {
+  background: linear-gradient(180deg, #272533 0%, #1d1b27 54%, #171520 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 0 #0f0e16,
+    0 2px 0 rgba(90, 74, 159, 0.45);
+}
+
+.snes-btn {
+  background: linear-gradient(180deg, #3c384e 0%, #2b2839 100%);
+  border: 2px solid #12101a;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.18),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.snes-btn:hover {
+  background: linear-gradient(180deg, #4b4561 0%, #363248 100%);
+}
+
+.snes-btn-active {
+  background: linear-gradient(180deg, #6e5cb8 0%, #4e3f91 100%);
+  border: 2px solid #12101a;
+  box-shadow:
+    inset 2px 2px 0 rgba(214, 206, 255, 0.36),
+    inset -2px -2px 0 rgba(24, 16, 56, 0.65);
+}
+
+.snes-bay {
+  background: linear-gradient(180deg, #13111b 0%, #191724 100%);
+  border: 2px solid #0d0c14;
+  box-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.65),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.12);
 }
 
 /* Crinkle powder-coat pedal finish */
@@ -148,3 +190,132 @@ input[type="range"].studio-slider:focus-visible {
 input[type="range"].studio-slider:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 0 0 2px #10b981;
 }
+
+/* ============================================================================
+   HD Graphics Precision & Integrated GPU (iGPU) Optimization Pipeline
+   ============================================================================ */
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+}
+
+svg {
+  shape-rendering: geometricPrecision;
+}
+
+/* Crisp HD Studio Photography & Hardware Rendering (both Integrated HD & Ultra HD) */
+.hd-stage-image {
+  image-rendering: high-quality;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+html[data-hd-sharpness="crisp"] .hd-stage-image {
+  filter: contrast(1.035) saturate(1.03);
+}
+
+/* Integrated Graphics Mode: preserve full HD sharpness while eliminating
+   expensive SVG feTurbulence / feDiffuseLighting / backdrop-blur GPU stalls */
+html[data-gfx="integrated-hd"] .ehx-crinkle-surface {
+  background-color: #141417;
+  background-image:
+    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.07) 0%, transparent 55%),
+    radial-gradient(circle at 80% 85%, rgba(0, 0, 0, 0.52) 0%, transparent 60%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.014) 0px,
+      rgba(255, 255, 255, 0.014) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+html[data-gfx="integrated-hd"] .pedalboard-velcro-rail {
+  background-color: #111215;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, transparent 14%, transparent 86%, rgba(0, 0, 0, 0.55) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      rgba(0, 0, 0, 0.22) 1px,
+      rgba(0, 0, 0, 0.22) 3px
+    );
+}
+
+html[data-gfx="integrated-hd"] .amp-tolex {
+  background-color: #131519;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.015) 14%, transparent 45%, rgba(0, 0, 0, 0.42) 100%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.36) 0%, transparent 6%, transparent 94%, rgba(0, 0, 0, 0.36) 100%),
+    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 6px 6px;
+}
+
+html[data-gfx="integrated-hd"] .mesa-taurus-tolex {
+  background-color: #07080a;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 8%, transparent 25%, transparent 80%, rgba(0, 0, 0, 0.65) 100%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0%, transparent 5%, transparent 95%, rgba(0, 0, 0, 0.6) 100%),
+    radial-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 6px 6px;
+}
+
+html[data-gfx="integrated-hd"] .gpu-glass-panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgba(14, 16, 21, 0.96) !important;
+}
+
+html[data-gfx="integrated-hd"] .gpu-heavy-blur {
+  display: none;
+}
+
+/* Studio Windowed HD Viewport Backdrop */
+.hd-windowed-backdrop {
+  background-color: #06070a;
+  background-image: radial-gradient(circle at 50% 35%, rgba(28, 33, 44, 0.35) 0%, rgba(6, 7, 10, 1) 72%);
+}
+
+/* Studio Concrete Pedalboard Stage Floor (matches top-down overhead studio key-light photography) */
+.pedalboard-studio-concrete {
+  background-color: #191b1f;
+  background-image:
+    radial-gradient(ellipse 72% 68% at 44% 38%, rgba(226, 232, 240, 0.085) 0%, rgba(148, 163, 184, 0.025) 42%, rgba(7, 8, 11, 0.72) 100%),
+    linear-gradient(148deg, rgba(255, 255, 255, 0.04) 0%, transparent 45%, rgba(0, 0, 0, 0.45) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 260 260' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='conc'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.68' numOctaves='4' seed='19' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%2352565e' surfaceScale='1.65' result='d'%3E%3CfeDistantLight azimuth='315' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23conc)' opacity='0.22'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 260px 260px;
+}
+
+html[data-gfx="integrated-hd"] .pedalboard-studio-concrete {
+  background-color: #181a1e;
+  background-image:
+    radial-gradient(ellipse 72% 68% at 44% 38%, rgba(226, 232, 240, 0.08) 0%, rgba(148, 163, 184, 0.02) 44%, rgba(7, 8, 11, 0.74) 100%),
+    linear-gradient(148deg, rgba(255, 255, 255, 0.035) 0%, transparent 46%, rgba(0, 0, 0, 0.44) 100%);
+  background-size: 100% 100%, 100% 100%;
+}
+
+/* Brushed anodized gunmetal finish for die-cast tuner chassis */
+.pedal-anodized-gunmetal {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 24%, rgba(0, 0, 0, 0.14) 72%, rgba(0, 0, 0, 0.52) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      rgba(0, 0, 0, 0.024) 1px,
+      rgba(0, 0, 0, 0.024) 2px
+    ),
+    linear-gradient(180deg, #4b4e57 0%, #31343c 48%, #22252c 100%);
+}
+
+/* Satin metallic cobalt-sapphire hammertone powder coat for 6-Band EQ chassis */
+.pedal-cobalt-powdercoat {
+  background:
+    linear-gradient(140deg, rgba(255, 255, 255, 0.3) 0%, rgba(191, 219, 254, 0.08) 22%, rgba(0, 0, 0, 0.08) 64%, rgba(4, 12, 28, 0.56) 100%),
+    radial-gradient(115% 88% at 28% 12%, #347fd9 0%, #205ca8 46%, #143f7a 82%, #0e2e5c 100%);
+}
+
+

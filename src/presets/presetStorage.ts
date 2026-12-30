@@ -1,11 +1,26 @@
 import type {
   Amp4140Params,
+  BossChorusParams,
+  BossDelayParams,
+  BossMt2Params,
+  BossReverbParams,
   CMoneyParams,
   Mxr109Params,
   PedalId,
+  PhDoomParams,
   SilencerParams,
+  VitaminDParams,
 } from '../audio/types';
-import type { BoardSlot } from '../components/Pedalboard';
+import { PEDALBOARD_COLS, type BoardSlot } from '../components/Pedalboard';
+import { sanitizeBossChorusParams } from '../pedals/bosschorus';
+import { sanitizeBossDelayParams } from '../pedals/bossdelay';
+import { sanitizeBossMt2Params } from '../pedals/bossmt2';
+import { sanitizeBossReverbParams } from '../pedals/bossreverb';
+import { sanitizeCMoneyParams } from '../pedals/cmoney';
+import { sanitizeMxr109Params } from '../pedals/mxr109';
+import { sanitizePhDoomParams } from '../pedals/phdoom';
+import { asBoolean, clampNumber, isRecord } from '../pedals/shared/pedalContract';
+import { sanitizeVitaminDParams } from '../pedals/vitamind';
 
 export const PRESET_STORAGE_KEY = 'rig_presets_v1';
 
@@ -17,6 +32,12 @@ export interface RigPresetData {
   hushmoney: SilencerParams;
   cmoney: CMoneyParams;
   mxr109: Mxr109Params;
+  phdoom: PhDoomParams;
+  vitamind: VitaminDParams;
+  bossmt2: BossMt2Params;
+  bosschorus: BossChorusParams;
+  bossdelay: BossDelayParams;
+  bossreverb: BossReverbParams;
   amp: Amp4140Params;
   slots: PedalSlotsMap;
 }
@@ -28,24 +49,14 @@ export interface RigPreset {
   data: RigPresetData;
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
-  return Math.max(min, Math.min(max, value));
-}
-
-function asBoolean(value: unknown, fallback: boolean): boolean {
-  return typeof value === 'boolean' ? value : fallback;
-}
-
 function cloneSlot(slot: unknown, fallback: BoardSlot): BoardSlot {
-  if (!isObject(slot)) return { ...fallback };
+  if (!isRecord(slot)) return { ...fallback };
   const row = slot.row === 1 ? 1 : 0;
   const col =
-    typeof slot.col === 'number' && Number.isInteger(slot.col) && slot.col >= 0 && slot.col < 6
+    typeof slot.col === 'number' &&
+    Number.isInteger(slot.col) &&
+    slot.col >= 0 &&
+    slot.col < PEDALBOARD_COLS
       ? slot.col
       : fallback.col;
   return { row, col };
@@ -58,6 +69,12 @@ export function clonePresetData(data: RigPresetData): RigPresetData {
     hushmoney: { ...data.hushmoney },
     cmoney: { ...data.cmoney },
     mxr109: { ...data.mxr109 },
+    phdoom: { ...data.phdoom },
+    vitamind: { ...data.vitamind },
+    bossmt2: { ...data.bossmt2 },
+    bosschorus: { ...data.bosschorus },
+    bossdelay: { ...data.bossdelay },
+    bossreverb: { ...data.bossreverb },
     amp: {
       powerOn: data.amp.powerOn,
       activeChannel: data.amp.activeChannel,
@@ -72,25 +89,67 @@ export function clonePresetData(data: RigPresetData): RigPresetData {
     slots: {
       cmoney: { ...data.slots.cmoney },
       mxr109: { ...data.slots.mxr109 },
+      phdoom: { ...data.slots.phdoom },
+      vitamind: { ...data.slots.vitamind },
+      bossmt2: { ...data.slots.bossmt2 },
+      bosschorus: { ...data.slots.bosschorus },
+      bossdelay: { ...data.slots.bossdelay },
+      bossreverb: { ...data.slots.bossreverb },
     },
   };
 }
 
 function sanitizePresetData(raw: unknown, defaults: RigPresetData): RigPresetData | null {
-  if (!isObject(raw)) return null;
+  if (!isRecord(raw)) return null;
 
-  const rawHush = isObject(raw.hushmoney) ? raw.hushmoney : {};
-  const rawCm = isObject(raw.cmoney) ? raw.cmoney : {};
-  const rawMxr = isObject(raw.mxr109) ? raw.mxr109 : {};
-  const rawAmp = isObject(raw.amp) ? raw.amp : {};
-  const rawChannels = isObject(rawAmp.channels) ? rawAmp.channels : {};
-  const rawCh1 = isObject(rawChannels['1']) ? rawChannels['1'] : {};
-  const rawCh2 = isObject(rawChannels['2']) ? rawChannels['2'] : {};
-  const rawSlots = isObject(raw.slots) ? raw.slots : {};
+  const rawHush = isRecord(raw.hushmoney) ? raw.hushmoney : {};
+  const rawAmp = isRecord(raw.amp) ? raw.amp : {};
+  const rawChannels = isRecord(rawAmp.channels) ? rawAmp.channels : {};
+  const rawCh1 = isRecord(rawChannels['1']) ? rawChannels['1'] : {};
+  const rawCh2 = isRecord(rawChannels['2']) ? rawChannels['2'] : {};
+  const rawSlots = isRecord(raw.slots) ? raw.slots : {};
+
+  const occupied = new Set<string>();
+  const isFree = (s: BoardSlot, span: 1 | 2): boolean => {
+    if (s.col < 0 || s.col + span > PEDALBOARD_COLS) return false;
+    for (let i = 0; i < span; i++) {
+      if (occupied.has(`${s.row}:${s.col + i}`)) return false;
+    }
+    return true;
+  };
+  const reserve = (s: BoardSlot, span: 1 | 2): BoardSlot => {
+    for (let i = 0; i < span; i++) {
+      occupied.add(`${s.row}:${s.col + i}`);
+    }
+    return s;
+  };
+  const allocateSlot = (rawValue: unknown, fallback: BoardSlot, span: 1 | 2): BoardSlot => {
+    const maxCol = PEDALBOARD_COLS - span;
+    const requested = cloneSlot(rawValue, fallback);
+    const clamped: BoardSlot = { row: requested.row, col: Math.min(maxCol, requested.col) };
+    if (isFree(clamped, span)) return reserve(clamped, span);
+
+    const fbClamped: BoardSlot = { row: fallback.row, col: Math.min(maxCol, fallback.col) };
+    if (isFree(fbClamped, span)) return reserve(fbClamped, span);
+
+    for (const r of [clamped.row, clamped.row === 0 ? 1 : 0] as const) {
+      for (let c = 0; c <= maxCol; c++) {
+        const candidate: BoardSlot = { row: r, col: c };
+        if (isFree(candidate, span)) return reserve(candidate, span);
+      }
+    }
+    return fbClamped;
+  };
 
   const slots: PedalSlotsMap = {
-    cmoney: cloneSlot(rawSlots.cmoney, defaults.slots.cmoney),
-    mxr109: cloneSlot(rawSlots.mxr109, defaults.slots.mxr109),
+    cmoney: allocateSlot(rawSlots.cmoney, defaults.slots.cmoney, 1),
+    mxr109: allocateSlot(rawSlots.mxr109, defaults.slots.mxr109, 1),
+    phdoom: allocateSlot(rawSlots.phdoom, defaults.slots.phdoom, 2),
+    vitamind: allocateSlot(rawSlots.vitamind, defaults.slots.vitamind, 2),
+    bossmt2: allocateSlot(rawSlots.bossmt2, defaults.slots.bossmt2, 1),
+    bosschorus: allocateSlot(rawSlots.bosschorus, defaults.slots.bosschorus, 2),
+    bossdelay: allocateSlot(rawSlots.bossdelay, defaults.slots.bossdelay, 1),
+    bossreverb: allocateSlot(rawSlots.bossreverb, defaults.slots.bossreverb, 1),
   };
 
   return {
@@ -100,20 +159,14 @@ function sanitizePresetData(raw: unknown, defaults: RigPresetData): RigPresetDat
       reductionDb: clampNumber(rawHush.reductionDb, -70, 0, defaults.hushmoney.reductionDb),
       bypassed: asBoolean(rawHush.bypassed, defaults.hushmoney.bypassed),
     },
-    cmoney: {
-      bypassed: asBoolean(rawCm.bypassed, defaults.cmoney.bypassed),
-      muted: asBoolean(rawCm.muted, defaults.cmoney.muted),
-      referenceHz: clampNumber(rawCm.referenceHz, 425, 455, defaults.cmoney.referenceHz),
-    },
-    mxr109: {
-      bypassed: asBoolean(rawMxr.bypassed, defaults.mxr109.bypassed),
-      band100: clampNumber(rawMxr.band100, -18, 18, defaults.mxr109.band100),
-      band200: clampNumber(rawMxr.band200, -18, 18, defaults.mxr109.band200),
-      band400: clampNumber(rawMxr.band400, -18, 18, defaults.mxr109.band400),
-      band800: clampNumber(rawMxr.band800, -18, 18, defaults.mxr109.band800),
-      band1k6: clampNumber(rawMxr.band1k6, -18, 18, defaults.mxr109.band1k6),
-      band3k2: clampNumber(rawMxr.band3k2, -18, 18, defaults.mxr109.band3k2),
-    },
+    cmoney: sanitizeCMoneyParams(raw.cmoney, defaults.cmoney),
+    mxr109: sanitizeMxr109Params(raw.mxr109, defaults.mxr109),
+    phdoom: sanitizePhDoomParams(raw.phdoom, defaults.phdoom),
+    vitamind: sanitizeVitaminDParams(raw.vitamind, defaults.vitamind),
+    bossmt2: sanitizeBossMt2Params(raw.bossmt2, defaults.bossmt2),
+    bosschorus: sanitizeBossChorusParams(raw.bosschorus, defaults.bosschorus),
+    bossdelay: sanitizeBossDelayParams(raw.bossdelay, defaults.bossdelay),
+    bossreverb: sanitizeBossReverbParams(raw.bossreverb, defaults.bossreverb),
     amp: {
       powerOn: asBoolean(rawAmp.powerOn, defaults.amp.powerOn),
       activeChannel: rawAmp.activeChannel === 1 ? 1 : 2,
@@ -150,7 +203,7 @@ export function loadPresetsFromStorage(defaults: RigPresetData): RigPreset[] {
 
     const valid: RigPreset[] = [];
     for (const item of parsed) {
-      if (!isObject(item)) continue;
+      if (!isRecord(item)) continue;
       if (typeof item.id !== 'string' || typeof item.name !== 'string') continue;
       const trimmedName = item.name.trim();
       if (!trimmedName) continue;
