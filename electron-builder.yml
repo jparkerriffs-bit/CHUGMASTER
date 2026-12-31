@@ -33,6 +33,7 @@ portable:
   splashImage: null
 mac:
   category: public.app-category.music
+  x64ArchFiles: "*_darwin-x64.node,*_darwin-arm64.node,*.darwin-x64.node,*.darwin-arm64.node"
   hardenedRuntime: true
   gatekeeperAssess: false
   entitlements: electron/entitlements.mac.plist
