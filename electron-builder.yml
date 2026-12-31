@@ -20,6 +20,8 @@ files:
   - "!**/*.map"
   - "!README*"
   - "!BUILD_EXE_README.md"
+  - "!**/node_modules/@tailwindcss/**"
+  - "!**/node_modules/tailwindcss/**"
 win:
   target:
     - target: portable
